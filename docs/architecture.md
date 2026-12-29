@@ -2,7 +2,7 @@
 
 The diagram shows the design target. The [implementation walkthrough](HANDOFF.md#one-authentication-attempt) describes the current IR-only path, automatic emitter and key provisioning.
 
-![faceid architecture](architecture.svg)
+![Argus architecture](architecture.svg)
 
 - `architecture.svg` is the diagram on its own.
 - `architecture.html` is the same diagram plus a card for every part. Open it in a browser; it follows light and dark mode.

@@ -1,4 +1,4 @@
-# Face ID implementation handoff
+# Argus implementation handoff
 
 This is the engineering history through the initial SDDM rollout. For current software, hardware coverage, suspend behavior and open tests, see [project status](status.md) and the [desktop guide](integration/kde-lockscreen.md).
 

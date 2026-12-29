@@ -1,4 +1,4 @@
-# Contributing to faceid
+# Contributing to Argus
 
 Start with the [project plan](docs/PLAN.md) for architecture and ownership and the [status page](docs/status.md) for open work and hardware verification. Use one branch per feature. In a small pull request, identify the phase and workstream from sections 9 and 10 of the plan and describe how you checked the change.
 

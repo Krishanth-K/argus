@@ -1,6 +1,8 @@
-# faceid
+# Argus
 
-faceid provides experimental face authentication for Linux laptops with an infrared camera. A local daemon captures IR frames, compares them with encrypted enrollment templates and answers a small PAM module. The reference setup supports SDDM login and KDE Plasma screen unlock. Installing the package leaves face authentication disabled until you configure an individual service.
+Argus provides experimental face authentication for Linux laptops with an infrared camera. A local daemon captures IR frames, compares them with encrypted enrollment templates and answers a small PAM module. The reference setup supports SDDM login and KDE Plasma screen unlock. Installing the package leaves face authentication disabled until you configure an individual service.
+
+> **Naming note:** The project is named **Argus** (repository: `Krishanth-K/argus`). Existing binary, package, systemd unit, config path, and protocol names currently still use `faceid`.
 
 ## Will it work on my machine?
 
