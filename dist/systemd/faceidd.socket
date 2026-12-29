@@ -1,0 +1,10 @@
+[Unit]
+Description=faceid daemon socket
+
+[Socket]
+ListenStream=/run/faceid/faceid.sock
+# Only privileged local clients may make authentication and enrollment requests.
+SocketMode=0600
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,28 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel cmake ninja gtest pam clang git opencv libsodium tomlplusplus systemd python
+      - uses: actions/checkout@v4
+      - name: Format check
+        run: clang-format --dry-run -Werror $(git ls-files '*.c' '*.h' '*.cpp' '*.hpp')
+      - name: Configure
+        run: cmake --preset debug
+      - name: Build
+        run: cmake --build --preset debug
+      - name: Test (ASan + UBSan)
+        run: ctest --preset debug
+      - name: Configure release
+        run: cmake --preset release
+      - name: Build release
+        run: cmake --build --preset release
+      - name: Test release
+        run: ctest --preset release
+      - name: Test isolated PAM service
+        run: python3 -B tests/integration/test_pam.py build/release/pam/pam_faceid.so

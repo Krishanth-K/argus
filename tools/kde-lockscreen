@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Run from a Plasma terminal as the desktop user.
+set -euo pipefail
+ui=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
+patches=$(cd -- "$(dirname -- "$0")/../dist/kde" && pwd)
+wake=$patches/plasma-6.8.1.patch
+keys=$patches/plasma-6.8.1-down.patch
+digest=$(sha256sum "$ui")
+case ${digest%% *} in
+    683bdafa0e1d143fbf5b9b80f6e4b07afa494ec77d2b7f93a0d467a66e5c62e1) state=plain ;;
+    14b73957edcdc6fb58241f8b15f72a292856d6cf15ba517a1c363dc46d9d509c) state=wake ;;
+    3d999868da396dde049bddb29a0ef78e5351d68305c6e573ba16d072b4e68f9d) state=keys ;;
+    3844db8afa24eaabe8fc25022b3d6ac3884dfe61d995b6ac3a6f18a3cb6a12a6) state=both ;;
+    *) echo 'Unrecognized Plasma lock screen. Leaving it untouched.' >&2; exit 1 ;;
+esac
+apply_ui_patch() {
+    patch --dry-run --fuzz=0 "$1" "$ui" < "$2"
+    sudo patch --fuzz=0 "$1" "$ui" < "$2"
+}
+case ${1:-} in
+    reset)
+        if systemctl --user cat faceid-wake.service >/dev/null 2>&1; then
+            systemctl --user disable --now faceid-wake.service
+        fi
+        if [[ $state == keys || $state == both ]]; then apply_ui_patch --reverse "$keys"; fi
+        if [[ $state == wake || $state == both ]]; then apply_ui_patch --reverse "$wake"; fi
+        ;;
+    keyboard)
+        if [[ $state == plain || $state == wake ]]; then apply_ui_patch --forward "$keys"; fi
+        ;;
+    wake)
+        test -r /usr/share/faceid/kde/FaceidWake.qml || { echo 'Install faceid 0.1.0-7 first.' >&2; exit 1; }
+        /usr/bin/python -I -B -c 'import dbus, gi'
+        if [[ $state == plain || $state == keys ]]; then apply_ui_patch --forward "$wake"; fi
+        systemctl --user daemon-reload
+        systemctl --user enable --now faceid-wake.service
+        systemctl --user is-active faceid-wake.service
+        ;;
+    *) echo 'Usage: kde-lockscreen reset|keyboard|wake' >&2; exit 2 ;;
+esac

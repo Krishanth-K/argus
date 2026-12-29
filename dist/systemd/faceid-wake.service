@@ -1,0 +1,13 @@
+[Unit]
+Description=Offer one Plasma Face attempt after suspend
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/bin/python -I -B /usr/share/faceid/kde/wake.py
+Restart=on-failure
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=graphical-session.target

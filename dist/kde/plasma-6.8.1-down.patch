@@ -1,0 +1,38 @@
+--- LockScreenUi.qml
++++ LockScreenUi.qml
+@@ -327,4 +327,35 @@
+                     Layout.fillWidth: true
+                     visible: authenticationTypeRepeater.count > 1
++
++                    Shortcut {
++                        sequence: "Down"
++                        autoRepeat: false
++                        context: Qt.WindowShortcut
++                        enabled: !authenticator.unlocked && mainStack.depth === 1
++                        onActivated: {
++                            const face = ScreenLocker.Authenticators.Authenticator.Face
++                            const password = ScreenLocker.Authenticators.Authenticator.Regular
++                            const current = authenticator.authenticator
++                            if (current !== face && current !== password)
++                                return
++                            const target = current === face ? password : face
++                            for (let i = 0; i < authenticationTypeRepeater.count; ++i) {
++                                const button = authenticationTypeRepeater.itemAt(i)
++                                if (!button || !button.enabled || button.type !== target)
++                                    continue
++                                root.clearPassword()
++                                lockScreenUi.pendingPassword = ""
++                                authenticator.stopAuthenticating()
++                                button.clicked()
++                                if (lockScreenRoot.uiVisible)
++                                    authenticator.startAuthenticating()
++                                else
++                                    lockScreenRoot.uiVisible = true
++                                if (target === password)
++                                    mainBlock.mainPasswordBox.forceActiveFocus()
++                                return
++                            }
++                        }
++                    }
+ 
+                     Repeater {

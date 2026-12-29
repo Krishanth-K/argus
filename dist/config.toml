@@ -1,0 +1,35 @@
+# Installed as /etc/faceid/config.toml on Arch.
+[camera]
+# Empty string auto-discovers a single GREY capture device.
+# Set an explicit path (for example "/dev/video2") if you have more than one.
+ir_device = ""
+
+[paths]
+# models = "/usr/share/faceid/models"
+# templates = "/var/lib/faceid"
+# key = "/etc/faceid/key"
+# tpm_credential = false
+
+[emitter]
+# The reference emitter is controlled by the camera's video stream.
+enabled = false
+
+[auth]
+# Leave disabled until the liveness thresholds have been validated with genuine
+# faces, impostors, prints and screens on this camera.
+enabled = false
+timeout_ms = 4000
+frames_required = 2
+frames_window = 3
+max_attempts = 5
+
+[thresholds]
+ir = 0.70
+# Set both only after evaluating the local camera and threat model.
+# min_emitter_delta = ...
+# min_emitter_deviation = ...
+
+[services]
+faceid-test = true
+sudo = false
+polkit-1 = false

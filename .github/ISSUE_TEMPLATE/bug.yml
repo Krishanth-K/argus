@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a problem with the build, daemon, CLI or desktop integration.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. For a suspected vulnerability, follow SECURITY.md in the repository root.
+        Remove usernames, hostnames, home paths, serial numbers and session timestamps from excerpts.
+        Keep face images, embeddings, templates, keys, model weights and participant data private.
+  - type: input
+    id: environment
+    attributes:
+      label: Affected version and environment
+      description: Include the faceid package revision or commit, distribution and desktop version if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Identify the command or PAM service. For screen unlock, distinguish a manual lock from a wake.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include the relevant redacted error, if available. For authentication failures, say whether Password was available.
+    validations:
+      required: true

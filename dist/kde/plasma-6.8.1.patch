@@ -1,0 +1,131 @@
+--- LockScreenUi.qml
++++ LockScreenUi.qml
+@@ -28,6 +28,58 @@
+ Item {
+     id: lockScreenUi
+ 
++    property bool wakeAttempt: false
++    property bool suspending: false
++    readonly property int faceMethod: ScreenLocker.Authenticators.Authenticator.Face
++    readonly property int passwordMethod: ScreenLocker.Authenticators.Authenticator.Regular
++
++    property var buttons: null
++
++    function methodButton(method) {
++        if (!buttons)
++            return null
++        for (let i = 0; i < buttons.count; ++i) {
++            const button = buttons.itemAt(i)
++            if (button && button.enabled && button.type === method)
++                return button
++        }
++        return null
++    }
++
++    function returnToPassword() {
++        wakeAttempt = false
++        if (authenticator.authenticator !== faceMethod)
++            return
++        authenticator.stopAuthenticating()
++        const password = methodButton(passwordMethod)
++        if (password)
++            password.clicked()
++    }
++
++    Loader {
++        id: wakeLoader
++        source: "file:///usr/share/faceid/kde/FaceidWake.qml"
++    }
++
++    Connections {
++        target: wakeLoader.item
++        function onOffered() {
++            const face = lockScreenUi.methodButton(lockScreenUi.faceMethod)
++            if (!face || !lockScreenUi.methodButton(lockScreenUi.passwordMethod)
++                    || lockScreenUi.suspending || authenticator.unlocked
++                    || authenticator.authenticator !== lockScreenUi.passwordMethod
++                    || mainStack.depth > 1 || mainBlock.mainPasswordBox.text.length
++                    || lockScreenUi.pendingPassword.length)
++                return
++            lockScreenUi.wakeAttempt = true
++            face.clicked()
++            if (lockScreenRoot.uiVisible)
++                authenticator.startAuthenticating()
++            else
++                lockScreenRoot.uiVisible = true
++        }
++    }
++
+     // If we're using software rendering, draw outlines instead of shadows
+     // See https://bugs.kde.org/show_bug.cgi?id=398317
+     readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
+@@ -55,7 +107,13 @@
+ 
+     Connections {
+         target: authenticator
++        function onAuthenticatorChanged() {
++            if (authenticator.authenticator !== lockScreenUi.faceMethod)
++                lockScreenUi.wakeAttempt = false
++        }
+         function onFailed(kind) {
++            if (lockScreenUi.wakeAttempt)
++                lockScreenUi.returnToPassword()
+             if (kind != 0) { // if this is coming from the noninteractive authenticators
+                 return;
+             }
+@@ -68,6 +126,10 @@
+         }
+ 
+         function onSucceeded() {
++            if (lockScreenUi.suspending)
++                return
++            if (wakeLoader.item)
++                wakeLoader.item.cancel()
+             // This is important. It stops the all pending authentication processes, preventing timeouts etc.
+             authenticator.stopAuthenticating()
+ 
+@@ -122,7 +184,16 @@
+ 
+     Connections {
+         target: sessionManagement
++        function onResumingFromSuspend() {
++            lockScreenUi.suspending = false
++            if (wakeLoader.item)
++                wakeLoader.item.check()
++        }
+         function onAboutToSuspend() {
++            lockScreenUi.suspending = true
++            if (wakeLoader.item)
++                wakeLoader.item.cancel()
++            lockScreenUi.returnToPassword()
+             root.clearPassword();
+         }
+     }
+@@ -166,7 +237,7 @@
+ 
+         Timer { // heart beat keeping the backend active for as long as we are in visible state
+             interval: 1000
+-            running: !authenticator.unlocked && parent.uiVisible
++            running: !authenticator.unlocked && parent.uiVisible && !lockScreenUi.wakeAttempt
+             repeat: true
+             onTriggered: authenticator.startAuthenticating()
+         }
+@@ -329,6 +400,7 @@
+ 
+                     Repeater {
+                         id: authenticationTypeRepeater
++                        Component.onCompleted: lockScreenUi.buttons = this
+                         model: ScreenLocker.AuthenticatorModel
+ 
+                         delegate: PlasmaComponents3.Button {
+@@ -357,6 +429,10 @@
+                             icon.name: iconName
+                             icon.color: functional ? undefined : Kirigami.Theme.negativeTextColor
+                             checked: authenticator.authenticator === type
++                            onPressed: {
++                                if (wakeLoader.item)
++                                    wakeLoader.item.cancel()
++                            }
+                             onClicked: {
+                                 authenticator.authenticator = type
+                                 root.notification = ""

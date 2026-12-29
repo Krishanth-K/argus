@@ -1,0 +1,33 @@
+# Build output
+/build/
+/cmake-build-*/
+compile_commands.json
+.cache/
+/pkg/
+/src/build/
+/*.pkg.tar.*
+
+# Biometric data: never commit faces, embeddings or templates
+*.tpl
+*.npy
+*.npz
+/prototype/data/
+/prototype/captures/
+/prototype/eval/
+/eval-data/
+
+# Model weights are downloaded, never committed
+/models/*.onnx
+/models/*.bin
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

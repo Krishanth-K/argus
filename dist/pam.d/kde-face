@@ -1,0 +1,12 @@
+#%PAM-1.0
+# Plasma 6.8 handles password unlock through its separate kde service.
+auth       requisite    pam_shells.so
+auth       requisite    pam_nologin.so
+auth       requisite    pam_faillock.so preauth
+auth       required     pam_env.so
+auth       sufficient   pam_faceid.so socket=/run/faceid/kde.sock timeout=4000
+auth       required     pam_deny.so
+
+account    include      system-local-login
+password   required     pam_deny.so
+session    include      system-local-login

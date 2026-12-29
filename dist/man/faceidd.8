@@ -1,0 +1,27 @@
+.TH FACEIDD 8
+.SH NAME
+faceidd \- local IR face authentication daemon
+.SH SYNOPSIS
+.B faceidd
+.RI [ "--config FILE" ]
+.RI [ "--socket PATH" ]
+.br
+.B faceidd --init-key
+.I FILE
+.SH DESCRIPTION
+The daemon owns camera capture, face models, liveness policy and encrypted templates.
+The installed systemd socket grants access to privileged local clients.
+The default configuration disables PAM face authentication until live validation.
+.SH OPTIONS
+.TP
+.BI "--config " FILE
+Read configuration from an explicit path.
+.TP
+.BI "--socket " PATH
+Listen in a private directory for standalone tests.
+.TP
+.BI "--init-key " FILE
+Create a private template key exclusively. An existing key is preserved.
+.SH SEE ALSO
+.BR faceid (1),
+.BR pam.d (5)

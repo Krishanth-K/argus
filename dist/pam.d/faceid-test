@@ -1,0 +1,7 @@
+#%PAM-1.0
+# Test-only PAM service. Install to /etc/pam.d/faceid-test, then run:
+#   sudo pamtester faceid-test "$USER" authenticate
+# Face first; if it fails or is unavailable, the normal password stack runs.
+auth      sufficient  pam_faceid.so timeout=4000
+auth      include     system-auth
+account   include     system-auth

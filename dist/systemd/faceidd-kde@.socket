@@ -1,0 +1,14 @@
+[Unit]
+Description=Face ID screen unlock for KDE user %i
+Requires=faceidd.socket
+After=faceidd.socket
+
+[Socket]
+Service=faceidd.service
+ListenStream=/run/faceid/kde.sock
+SocketUser=%i
+SocketMode=0600
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

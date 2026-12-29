@@ -1,0 +1,41 @@
+name: IR camera report
+description: Report a working IR camera or a capture problem.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use USB vendor/product IDs and omit device serial numbers.
+        Redact usernames, hostnames, home paths and session timestamps. Keep images, embeddings,
+        templates, keys, model weights and participant data private. For a suspected security
+        problem, follow SECURITY.md in the repository root.
+  - type: input
+    id: camera
+    attributes:
+      label: Camera model and USB vendor/product IDs
+      placeholder: "Syntek Integrated RGB Camera, 174f:11b3"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Software versions
+      description: Include the faceid revision, distro, kernel and desktop version if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: capture
+    attributes:
+      label: IR node and capture format
+      description: Give the /dev/videoN node, V4L2 pixel format, resolution and frame rate if known.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Camera check result
+      description: |
+        Run `faceid doctor --camera /dev/videoN` with your IR node. Include lit/unlit/unknown
+        frame counts and first-lit timing, or the error. Does the emitter strobe automatically
+        or require a control? If testing login or unlock, say where the problem occurred.
+    validations:
+      required: true

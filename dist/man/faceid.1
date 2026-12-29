@@ -1,0 +1,39 @@
+.TH FACEID 1
+.SH NAME
+faceid \- manage IR face authentication
+.SH SYNOPSIS
+.B faceid
+.RI [ "--socket PATH" ]
+.I command
+.RI [ options ]
+.SH DESCRIPTION
+The CLI manages encrypted enrollment templates through the faceidd daemon.
+Requests to the installed daemon require administrator privileges.
+.SH COMMANDS
+.TP
+.BI "enroll [--user " USER "] [--label " LABEL ]
+Record IR samples while following the pose prompts.
+.TP
+.BI "test [--user " USER ]
+Report the best template similarity during a diagnostic session.
+.TP
+.BI "list [--user " USER ]
+List enrolled labels.
+.TP
+.BI "remove [--user " USER "] [--label " LABEL ]
+Remove a label, or all labels for the selected user.
+.TP
+.BI "doctor [--camera [" DEVICE "]]"
+Report daemon availability or measure the specified IR stream.
+The default camera device is /dev/video2.
+.TP
+.BI "config [--file " FILE "] get " KEY
+Read a TOML configuration value.
+.TP
+.BI "config [--file " FILE "] set " KEY " TOML_VALUE"
+Validate and replace a configuration value. The configuration is serialized as TOML.
+.TP
+.B models fetch
+Download the model weights and verify their checksums.
+.SH SEE ALSO
+.BR faceidd (8)
