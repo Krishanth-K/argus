@@ -128,4 +128,31 @@ bool Connection::send(const proto::Message& message, Deadline deadline) const {
     return remaining.empty();
 }
 
+bool Connection::disconnected() const {
+    if (fd_ < 0) {
+        return true;
+    }
+    pollfd entry{.fd = fd_, .events = POLLIN | POLLHUP | POLLERR, .revents = 0};
+    int status = 0;
+    do {
+        status = poll(&entry, 1, 0);
+    } while (status < 0 && errno == EINTR);
+    if (status < 0) {
+        return true;
+    }
+    if (status == 0) {
+        return false;
+    }
+    if ((entry.revents & (POLLHUP | POLLERR | POLLNVAL)) != 0) {
+        return true;
+    }
+    if ((entry.revents & POLLIN) != 0) {
+        char byte = 0;
+        const auto count = recv(fd_, &byte, 1, MSG_PEEK | MSG_DONTWAIT);
+        return count == 0 ||
+               (count < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK);
+    }
+    return false;
+}
+
 }  // namespace faceid::ipc

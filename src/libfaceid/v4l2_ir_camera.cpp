@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "faceid/camera.hpp"
+#include "ir_strobe.hpp"
 
 namespace faceid {
 namespace {
@@ -34,7 +35,6 @@ constexpr std::uint32_t kBufferCount = 4;
 constexpr std::uint32_t kReferenceWidth = 640;
 constexpr std::uint32_t kReferenceHeight = 360;
 constexpr std::uint32_t kReferenceFps = 15;
-constexpr std::uint64_t kUnlitMean = 2;  // Same cutoff as the Phase 1 prototype.
 
 [[noreturn]] void throw_errno(std::string_view operation, int error) {
     throw CameraError(std::string(operation) + ": " +
@@ -284,7 +284,7 @@ public:
                 buffer.bytesused < required_frame_bytes(format_) ||
                 buffer.bytesused > bytes.size()) {
                 queue_buffer(buffer.index);
-                previous_.reset();
+                strobe_ = {};
                 continue;
             }
             copy_pixels(bytes, frame.pixels);
@@ -334,29 +334,20 @@ private:
 
     std::optional<bool> classify_illumination(std::span<const std::uint8_t> pixels,
                                               std::uint32_t sequence) {
-        const auto sum = std::accumulate(pixels.begin(), pixels.end(), std::uint64_t{0});
-        const bool bright = sum >= kUnlitMean * pixels.size();
-        std::optional<bool> illuminated;
-        // Sequence gaps can hide a strobe transition, so establish it again on the next pair.
-        if (previous_ && sequence == previous_->sequence + std::uint32_t{1} &&
-            bright != previous_->bright) {
-            illuminated = bright;
+        if (pixels.empty()) {
+            return std::nullopt;
         }
-        previous_ = BrightnessSample{.sequence = sequence, .bright = bright};
-        return illuminated;
+        const auto sum = std::accumulate(pixels.begin(), pixels.end(), std::uint64_t{0});
+        const double mean = static_cast<double>(sum) / static_cast<double>(pixels.size());
+        return strobe_.observe(mean, sequence);
     }
-
-    struct BrightnessSample {
-        std::uint32_t sequence;
-        bool bright;
-    };
 
     const Clock::time_point opened_at_ = Clock::now();
     DeviceFd fd_;
     CameraInfo info_;
     v4l2_pix_format format_;
     std::deque<MappedBuffer> buffers_;
-    std::optional<BrightnessSample> previous_;
+    IrStrobeClassifier strobe_;
 };
 
 }  // namespace

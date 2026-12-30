@@ -32,6 +32,7 @@ public:
     std::optional<Peer> peer() const;
     std::optional<proto::Message> read(Deadline deadline);
     bool send(const proto::Message& message, Deadline deadline) const;
+    bool disconnected() const;
 
 private:
     int fd_;

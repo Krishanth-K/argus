@@ -37,3 +37,14 @@ The command reads 30 frames from `/dev/video2` and reports the resolution, frame
 Use `doctor --camera /dev/videoN` to select a different device. A capture error or missing strobe produces a nonzero exit status.
 
 Verified on the reference laptop on 2026-12-27. It reported 640 × 360 GREY at 15.0 fps, with 15 lit, 14 unlit, and one unknown frame. The first confirmed lit frame took 387–388 ms after idle and 295 ms on an immediate reopen. The driver stopped streaming successfully and the next command reopened the device. The 300 ms target for the first usable frame is still open after idle.
+
+### Ambient IR measurement (2026-12-30)
+
+In brighter ambient lighting, `python prototype/scripts/camera_probe.py --no-rgb --headless --frames 60` reported:
+- `frames 60, mean brightness 32.5 (range 20.9..41.5)`
+- `strobe ratio (last 30 frames): 1.00`
+- `14.2 fps` (frame 30 mean `26.4`, frame 60 mean `26.6`)
+
+The emitter still alternated cleanly on every pair, but ambient IR lifted the unlit baseline well above the old `kUnlitMean = 2` cutoff, causing `faceid doctor --camera` to report `0 lit, 0 unlit, 30 unknown`. The C++ strobe classifier (`src/libfaceid/ir_strobe.hpp`) now uses a relative alternating delta (`>= 8.0`, matching `camera_probe.py`'s `FLIP_DELTA`) and fails closed on steady, saturated, or non-alternating scenes.
+
+Re-verified live with the rebuilt `faceid doctor --camera` on 2026-12-30: `640 x 360 GREY, 15.0 fps`, `First frame: 325 ms`, `Mean brightness: 33.0 (range 19.6..50.6, max delta 29.1)`, `15 lit, 14 unlit, 1 unknown`, `First confirmed lit frame: 389 ms`.

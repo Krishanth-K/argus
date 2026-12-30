@@ -69,6 +69,10 @@ A previous build remembered Face and accepted a match between sleep preparation 
 
 The desktop state now pins Regular as the starting method, with the Face button enabled. A KConfig test against a temporary file confirmed the preference survives a simulated write of Face. Release 0.1.0-6 adds daemon-side checks before capture and match delivery. Live logind reported awake. Debug and release suites passed 17 tests, including missing sleep state and a simulated suspend across an attempt. [Physical suspend and resume verification](integration/kde-lockscreen.md#verify-suspend-and-resume) remains open.
 
+## Bright-lighting IR strobe fix (branch `fix/relative-ir-strobe`)
+
+In brighter ambient lighting on 2026-12-30, `camera_probe.py` confirmed the emitter was still strobing (`mean 32.5`, range `20.9..41.5`, `strobe 1.00`), while the hardcoded `kUnlitMean = 2` cutoff rejected every frame as unknown. Replaced it with a relative alternating-delta classifier (`IrStrobeClassifier`, delta `>= 8.0`), added client disconnect polling and count-only failure logs to `enroll` (returning `no_strobe` if no lit frames arrive), and added brightness range/delta output to `faceid doctor --camera`. Live re-test in both dark and bright lighting (and confirming `emitter_signal` thresholds under ambient IR) is pending after installing the rebuilt package.
+
 ## Phase 7 · Contributor and security reporting (workstream F)
 
 The [contributor guide](../CONTRIBUTING.md) covers code ownership and hardware reports. Use the [security policy](../SECURITY.md) for private vulnerability reports. The [release procedure](releasing.md) covers enabling that channel in the public repository.

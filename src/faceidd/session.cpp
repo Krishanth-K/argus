@@ -442,6 +442,20 @@ proto::Message RequestHandler::enroll(ipc::Connection& client, const std::string
 
     store::Label enrollment{.name = label, .samples = {}};
     const auto deadline = ipc::Clock::now() + kEnrollTimeout;
+    std::size_t lit_frames = 0;
+    std::size_t unlit_frames = 0;
+    std::size_t unknown_strobe_frames = 0;
+    std::size_t no_face_frames = 0;
+    std::size_t quality_rejected_frames = 0;
+    std::size_t low_score_frames = 0;
+    auto log_enroll_exit = [&](const char* reason) {
+        std::fprintf(stderr,
+                     "faceidd: enroll %s (captured=%zu lit=%zu unlit=%zu unknown_strobe=%zu "
+                     "no_face=%zu quality=%zu low_score=%zu)\n",
+                     reason, enrollment.samples.size(), lit_frames, unlit_frames,
+                     unknown_strobe_frames, no_face_frames, quality_rejected_frames,
+                     low_score_frames);
+    };
     try {
         const auto camera = open_v4l2_ir_camera(config_.ir_device);
         for (const auto pose : kPoses) {
@@ -451,27 +465,53 @@ proto::Message RequestHandler::enroll(ipc::Connection& client, const std::string
                            {"captured", std::to_string(enrollment.samples.size())}},
             };
             if (!client.send(progress, ipc::Clock::now() + kReplyTimeout)) {
+                log_enroll_exit("cancelled");
                 return error("cancelled");
             }
             auto next_sample = ipc::Clock::now() + 550ms;
             for (std::size_t count = 0; count < kSamplesPerPose;) {
+                if (client.disconnected()) {
+                    log_enroll_exit("cancelled");
+                    return error("cancelled");
+                }
                 if (ipc::Clock::now() >= deadline) {
-                    return error("enroll_timeout");
+                    const char* code = lit_frames == 0 ? "no_strobe" : "enroll_timeout";
+                    log_enroll_exit(code);
+                    return error(code);
                 }
                 const auto frame = camera->next_frame();
-                if (frame.illuminated != true || ipc::Clock::now() < next_sample) {
+                if (!frame.illuminated.has_value()) {
+                    ++unknown_strobe_frames;
+                    continue;
+                }
+                if (!*frame.illuminated) {
+                    ++unlit_frames;
+                    continue;
+                }
+                ++lit_frames;
+                if (ipc::Clock::now() < next_sample) {
                     continue;
                 }
                 auto result = models_.pipeline->process(frame);
-                if (auto* face = std::get_if<FaceResult>(&result);
-                    face != nullptr && face->detection.score >= 0.90F) {
-                    enrollment.samples.push_back(std::move(face->embedding));
-                    ++count;
-                    next_sample = ipc::Clock::now() + 300ms;
+                if (auto* face = std::get_if<FaceResult>(&result)) {
+                    if (face->detection.score >= 0.90F) {
+                        enrollment.samples.push_back(std::move(face->embedding));
+                        ++count;
+                        next_sample = ipc::Clock::now() + 300ms;
+                    } else {
+                        ++low_score_frames;
+                    }
+                } else if (const auto* issue = std::get_if<QualityIssue>(&result)) {
+                    if (*issue == QualityIssue::NoFace) {
+                        ++no_face_frames;
+                    } else {
+                        ++quality_rejected_frames;
+                    }
                 }
             }
         }
     } catch (const CameraError&) {
+        log_enroll_exit("camera_unavailable");
         return error("camera_unavailable");
     }
     if (existing == templates.end()) {

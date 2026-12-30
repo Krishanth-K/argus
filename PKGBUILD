@@ -1,7 +1,7 @@
 # Local Arch package recipe. Run makepkg from the project's checkout.
 pkgname=faceid
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc='IR face authentication for Linux (development build)'
 arch=('x86_64')
 license=('GPL-3.0-or-later')

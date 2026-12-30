@@ -5,9 +5,11 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <format>
 #include <iostream>
+#include <numeric>
 #include <optional>
 #include <ratio>
 #include <span>
@@ -56,10 +58,27 @@ int check_camera(const char* device) {
         std::optional<std::chrono::microseconds> first_lit;
         int lit = 0;
         int unlit = 0;
+        double min_mean = 255.0;
+        double max_mean = 0.0;
+        double sum_means = 0.0;
+        double max_delta = 0.0;
+        std::optional<double> previous_mean;
         for (int index = 0; index < kCameraSamples; ++index) {
             if (index != 0) {
                 frame = camera->next_frame();
             }
+            const auto pixel_sum =
+                std::accumulate(frame.pixels.begin(), frame.pixels.end(), std::uint64_t{0});
+            const double mean = frame.pixels.empty() ? 0.0
+                                                     : static_cast<double>(pixel_sum) /
+                                                           static_cast<double>(frame.pixels.size());
+            min_mean = std::min(min_mean, mean);
+            max_mean = std::max(max_mean, mean);
+            sum_means += mean;
+            if (previous_mean) {
+                max_delta = std::max(max_delta, std::abs(mean - *previous_mean));
+            }
+            previous_mean = mean;
             if (frame.illuminated == true) {
                 ++lit;
                 if (!first_lit) {
@@ -75,9 +94,13 @@ int check_camera(const char* device) {
         using Milliseconds = std::chrono::duration<double, std::milli>;
         const double fps = elapsed.count() > 0.0 ? (kCameraSamples - 1) / elapsed.count() : 0.0;
         const int unknown = kCameraSamples - lit - unlit;
+        const double avg_mean = sum_means / kCameraSamples;
         std::cout << std::format("{}: {} x {} GREY, {:.1f} fps\n", device, frame.width,
                                  frame.height, fps)
                   << std::format("First frame: {:.0f} ms\n", Milliseconds(first_frame).count())
+                  << std::format(
+                         "Mean brightness: {:.1f} (range {:.1f}..{:.1f}, max delta {:.1f})\n",
+                         avg_mean, min_mean, max_mean, max_delta)
                   << std::format("IR frames: {} lit, {} unlit, {} unknown\n", lit, unlit, unknown);
         if (!first_lit || unlit == 0) {
             std::cerr << "Could not confirm the IR strobe.\n";

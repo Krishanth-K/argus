@@ -15,6 +15,7 @@
 #include "faceid/ipc.hpp"
 #include "faceid/opencv_pipeline.hpp"
 #include "faceid/store.hpp"
+#include "ir_strobe.hpp"
 
 namespace {
 
@@ -95,6 +96,7 @@ TEST(Ipc, ReadsMultipleLinesAndReportsPeer) {
     const auto peer = first.peer();
     ASSERT_TRUE(peer);
     EXPECT_EQ(peer->uid, getuid());
+    EXPECT_FALSE(first.disconnected());
     const faceid::proto::Message progress{.verb = FACEID_VERB_PROGRESS,
                                           .fields = {{"pose", "center"}}};
     const faceid::proto::Message ok{.verb = FACEID_VERB_OK, .fields = {}};
@@ -102,6 +104,59 @@ TEST(Ipc, ReadsMultipleLinesAndReportsPeer) {
     ASSERT_TRUE(first.send(ok, deadline));
     EXPECT_EQ(second.read(deadline), progress);
     EXPECT_EQ(second.read(deadline), ok);
+}
+
+TEST(Ipc, DetectsPeerDisconnect) {
+    std::array<int, 2> ends{};
+    ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends.data()), 0);
+    faceid::ipc::Connection server(ends[0]);
+    {
+        faceid::ipc::Connection client(ends[1]);
+        EXPECT_FALSE(server.disconnected());
+    }
+    EXPECT_TRUE(server.disconnected());
+}
+
+TEST(IrStrobe, ClassifiesDarkAndBrightAmbientEnvironments) {
+    // Phase 0 dark room: unlit ~0, lit ~28.
+    faceid::IrStrobeClassifier dark;
+    EXPECT_EQ(dark.observe(0.0, 0), std::nullopt);
+    EXPECT_EQ(dark.observe(28.0, 1), std::optional(true));
+    EXPECT_EQ(dark.observe(0.0, 2), std::optional(false));
+    EXPECT_EQ(dark.observe(29.0, 3), std::optional(true));
+
+    // Bright ambient IR (measured 2026-12-30): unlit ~21..27, lit ~41.
+    faceid::IrStrobeClassifier bright;
+    EXPECT_EQ(bright.observe(20.9, 0), std::nullopt);
+    EXPECT_EQ(bright.observe(41.5, 1), std::optional(true));
+    EXPECT_EQ(bright.observe(26.4, 2), std::optional(false));
+    EXPECT_EQ(bright.observe(41.0, 3), std::optional(true));
+    EXPECT_EQ(bright.observe(26.6, 4), std::optional(false));
+}
+
+TEST(IrStrobe, FailsClosedOnSteadyScenesRampsAndSequenceGaps) {
+    faceid::IrStrobeClassifier steady_dark;
+    EXPECT_EQ(steady_dark.observe(0.0, 0), std::nullopt);
+    EXPECT_EQ(steady_dark.observe(0.5, 1), std::nullopt);
+
+    faceid::IrStrobeClassifier steady_bright;
+    EXPECT_EQ(steady_bright.observe(35.0, 0), std::nullopt);
+    EXPECT_EQ(steady_bright.observe(36.0, 1), std::nullopt);
+
+    faceid::IrStrobeClassifier saturated;
+    EXPECT_EQ(saturated.observe(250.0, 0), std::nullopt);
+    EXPECT_EQ(saturated.observe(252.0, 1), std::nullopt);
+
+    faceid::IrStrobeClassifier ramp;
+    EXPECT_EQ(ramp.observe(20.0, 0), std::nullopt);
+    EXPECT_EQ(ramp.observe(29.0, 1), std::optional(true));
+    EXPECT_EQ(ramp.observe(38.0, 2), std::nullopt);
+
+    faceid::IrStrobeClassifier gap;
+    EXPECT_EQ(gap.observe(20.0, 0), std::nullopt);
+    EXPECT_EQ(gap.observe(40.0, 2), std::nullopt);
+    EXPECT_EQ(gap.observe(22.0, 3), std::optional(false));
+    EXPECT_EQ(gap.observe(41.0, 4), std::optional(true));
 }
 
 TEST(Store, PreservesPrivateTemplatesAndBindsThemToAccountAndModels) {
